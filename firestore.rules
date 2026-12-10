@@ -1,0 +1,403 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'glowIntensity',
+          'ambientMotion',
+          'hapticFeedback',
+          'voiceLanguage',
+          'speakingSpeed',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'glowIntensity',
+          'ambientMotion',
+          'hapticFeedback',
+          'voiceLanguage',
+          'speakingSpeed',
+          'voiceName',
+          'lowBatteryThreshold',
+          'lowBatteryAlertsEnabled',
+          'batteryVoiceAlertsEnabled',
+          'smartBatterySaverEnabled',
+          'reminderNotificationsEnabled',
+          'musicVolume',
+          'musicEqPreset',
+          'musicEqBands',
+          'musicBackgroundPlayback',
+          'phoneConfirmSensitive',
+          'phoneScreenAccessAuthorized',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.glowIntensity in ['standard', 'high']
+        && data.ambientMotion is bool
+        && data.hapticFeedback is bool
+        && data.voiceLanguage in ['English (India)', 'Hindi', 'English (US)']
+        && data.speakingSpeed in ['slow', 'normal', 'fast', 'very_fast']
+        && (!('voiceName' in data) || data.voiceName in ['india-ananya', 'india-rohan', 'india-diya', 'india-aarav', 'india-meera', 'india-kabir', 'Zephyr', 'Puck', 'Kore', 'Aoede', 'Charon', 'Fenrir'])
+        && (!('lowBatteryThreshold' in data) || (data.lowBatteryThreshold is int && data.lowBatteryThreshold >= 5 && data.lowBatteryThreshold <= 50))
+        && (!('lowBatteryAlertsEnabled' in data) || data.lowBatteryAlertsEnabled is bool)
+        && (!('batteryVoiceAlertsEnabled' in data) || data.batteryVoiceAlertsEnabled is bool)
+        && (!('smartBatterySaverEnabled' in data) || data.smartBatterySaverEnabled is bool)
+        && (!('reminderNotificationsEnabled' in data) || data.reminderNotificationsEnabled is bool)
+        && (!('musicVolume' in data) || (data.musicVolume is number && data.musicVolume >= 0 && data.musicVolume <= 1))
+        && (!('musicEqPreset' in data) || data.musicEqPreset in ['balanced', 'bass_boost', 'bollywood_pop', 'vocal_clear', 'acoustic', 'club'])
+        && (!('musicEqBands' in data) || (data.musicEqBands is list && data.musicEqBands.size() == 5))
+        && (!('musicBackgroundPlayback' in data) || data.musicBackgroundPlayback is bool)
+        && (!('phoneConfirmSensitive' in data) || data.phoneConfirmSensitive is bool)
+        && (!('phoneScreenAccessAuthorized' in data) || data.phoneScreenAccessAuthorized is bool)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidConversationEntry(data, userId, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userText',
+          'replyText',
+          'language',
+          'timestamp',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'userText',
+          'replyText',
+          'language',
+          'actionLabel',
+          'timestamp',
+          'savedToMemory',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == entryId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userText is string && data.userText.size() >= 1 && data.userText.size() <= 1000
+        && data.replyText is string && data.replyText.size() >= 1 && data.replyText.size() <= 1500
+        && data.language in ['hi', 'en']
+        && (!('actionLabel' in data) || (data.actionLabel is string && data.actionLabel.size() <= 120))
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 40
+        && (!('savedToMemory' in data) || data.savedToMemory is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDriveFilePin(data, userId, fileId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'mimeType', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'mimeType', 'webViewLink', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == fileId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 255
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
+        && (!('webViewLink' in data) || (data.webViewLink is string && data.webViewLink.size() <= 500))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMemoryItem(data, userId, memoryId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'content',
+          'category',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'content',
+          'category',
+          'reminderAt',
+          'reminderDueAtMs',
+          'reminderNotified',
+          'memoryKind',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == memoryId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1000
+        && data.category in ['projects', 'preferences', 'tasks', 'reminders', 'notes']
+        && (!('reminderAt' in data) || (data.reminderAt is string && data.reminderAt.size() <= 60))
+        && (!('reminderDueAtMs' in data) || (data.reminderDueAtMs is number && data.reminderDueAtMs >= 0 && data.reminderDueAtMs <= 9999999999999))
+        && (!('reminderNotified' in data) || data.reminderNotified is bool)
+        && (!('memoryKind' in data) || data.memoryKind in ['note', 'conversation'])
+        && data.source in ['voice', 'manual']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /settings/{settingDocId} {
+        allow get: if isValidId(userId) && isValidId(settingDocId) && settingDocId == 'preferences' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(settingDocId)
+          && settingDocId == 'preferences'
+          && isOwner(userId)
+          && isValidUserSettings(incoming(), userId);
+        allow update: if isValidId(userId)
+          && isValidId(settingDocId)
+          && settingDocId == 'preferences'
+          && isOwner(userId)
+          && isValidUserSettings(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'glowIntensity',
+            'ambientMotion',
+            'hapticFeedback',
+            'voiceLanguage',
+            'speakingSpeed',
+            'voiceName',
+            'lowBatteryThreshold',
+            'lowBatteryAlertsEnabled',
+            'batteryVoiceAlertsEnabled',
+            'smartBatterySaverEnabled',
+            'reminderNotificationsEnabled',
+            'musicVolume',
+            'musicEqPreset',
+            'musicEqBands',
+            'musicBackgroundPlayback',
+            'phoneConfirmSensitive',
+            'phoneScreenAccessAuthorized',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(settingDocId) && settingDocId == 'preferences' && isOwner(userId);
+      }
+
+      match /conversations/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidConversationEntry(incoming(), userId, entryId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidConversationEntry(incoming(), userId, entryId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['actionLabel', 'savedToMemory']);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /driveFiles/{fileId} {
+        allow get: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(fileId)
+          && isOwner(userId)
+          && isValidDriveFilePin(incoming(), userId, fileId);
+        allow update: if isValidId(userId)
+          && isValidId(fileId)
+          && isOwner(userId)
+          && isValidDriveFilePin(incoming(), userId, fileId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mimeType', 'webViewLink', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(fileId) && isOwner(userId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemoryItem(incoming(), userId, memoryId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemoryItem(incoming(), userId, memoryId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().source == existing().source
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'reminderAt', 'reminderDueAtMs', 'reminderNotified', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      function isValidMusicTrack(data, userId, trackId) {
+        return data.keys().hasAll([
+            'id',
+            'userId',
+            'provider',
+            'title',
+            'artist',
+            'artworkUrl',
+            'streamUrl',
+            'durationSeconds',
+            'category',
+            'isPreview',
+            'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id',
+            'userId',
+            'provider',
+            'title',
+            'artist',
+            'album',
+            'artworkUrl',
+            'streamUrl',
+            'durationSeconds',
+            'category',
+            'isPreview',
+            'externalUrl',
+            'updatedAt'
+          ])
+          && isValidId(data.id)
+          && data.id == trackId
+          && isValidId(data.userId)
+          && data.userId == userId
+          && data.provider in ['audius', 'itunes']
+          && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+          && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 160
+          && (!('album' in data) || (data.album is string && data.album.size() <= 200))
+          && data.artworkUrl is string && data.artworkUrl.size() <= 500
+          && data.streamUrl is string && data.streamUrl.size() >= 1 && data.streamUrl.size() <= 600
+          && data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 7200
+          && data.category in ['hindi', 'gujarati', 'punjabi', 'english']
+          && data.isPreview is bool
+          && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 500))
+          && data.updatedAt == request.time;
+      }
+
+      function isValidMusicPlaylist(data, userId, playlistId) {
+        return data.keys().hasAll(['id', 'userId', 'name', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['id', 'userId', 'name', 'createdAt', 'updatedAt'])
+          && isValidId(data.id)
+          && data.id == playlistId
+          && isValidId(data.userId)
+          && data.userId == userId
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+          && data.createdAt is timestamp
+          && data.updatedAt == request.time;
+      }
+
+      match /musicFavorites/{trackId} {
+        allow get: if isValidId(userId) && isValidId(trackId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(trackId)
+          && isOwner(userId)
+          && isValidMusicTrack(incoming(), userId, trackId);
+        allow update: if isValidId(userId)
+          && isValidId(trackId)
+          && isOwner(userId)
+          && isValidMusicTrack(incoming(), userId, trackId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId;
+        allow delete: if isValidId(userId) && isValidId(trackId) && isOwner(userId);
+      }
+
+      match /musicPlaylists/{playlistId} {
+        allow get: if isValidId(userId) && isValidId(playlistId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidMusicPlaylist(incoming(), userId, playlistId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidMusicPlaylist(incoming(), userId, playlistId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(playlistId) && isOwner(userId);
+
+        match /tracks/{trackId} {
+          allow get: if isValidId(userId) && isValidId(playlistId) && isValidId(trackId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(playlistId) && isOwner(userId);
+          allow create: if isValidId(userId)
+            && isValidId(playlistId)
+            && isValidId(trackId)
+            && isOwner(userId)
+            && exists(/databases/$(database)/documents/users/$(userId)/musicPlaylists/$(playlistId))
+            && get(/databases/$(database)/documents/users/$(userId)/musicPlaylists/$(playlistId)).data.userId == userId
+            && isValidMusicTrack(incoming(), userId, trackId);
+          allow update: if isValidId(userId)
+            && isValidId(playlistId)
+            && isValidId(trackId)
+            && isOwner(userId)
+            && isValidMusicTrack(incoming(), userId, trackId)
+            && incoming().id == existing().id
+            && incoming().userId == existing().userId;
+          allow delete: if isValidId(userId) && isValidId(playlistId) && isValidId(trackId) && isOwner(userId);
+        }
+      }
+    }
+  }
+}

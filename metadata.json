@@ -1,0 +1,6 @@
+{
+  "name": "Bhavesh AI",
+  "description": "Bhavesh AI — Futuristic blue neon Android AI voice assistant home interface.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

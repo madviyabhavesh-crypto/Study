@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Synced Bhavesh AI assistant preferences for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "glowIntensity": {
+          "type": "string",
+          "enum": ["standard", "high"]
+        },
+        "ambientMotion": {
+          "type": "boolean"
+        },
+        "hapticFeedback": {
+          "type": "boolean"
+        },
+        "voiceLanguage": {
+          "type": "string",
+          "enum": ["English (India)", "Hindi", "English (US)"]
+        },
+        "speakingSpeed": {
+          "type": "string",
+          "enum": ["slow", "normal", "fast", "very_fast"]
+        },
+        "voiceName": {
+          "type": "string",
+          "enum": [
+            "india-ananya",
+            "india-rohan",
+            "india-diya",
+            "india-aarav",
+            "india-meera",
+            "india-kabir",
+            "Zephyr",
+            "Puck",
+            "Kore",
+            "Aoede",
+            "Charon",
+            "Fenrir"
+          ]
+        },
+        "lowBatteryThreshold": {
+          "type": "integer",
+          "description": "Low battery alert percentage threshold (5 to 50)"
+        },
+        "lowBatteryAlertsEnabled": {
+          "type": "boolean"
+        },
+        "batteryVoiceAlertsEnabled": {
+          "type": "boolean"
+        },
+        "smartBatterySaverEnabled": {
+          "type": "boolean"
+        },
+        "reminderNotificationsEnabled": {
+          "type": "boolean"
+        },
+        "musicVolume": {
+          "type": "number",
+          "description": "Music volume level between 0 and 1"
+        },
+        "musicEqPreset": {
+          "type": "string",
+          "enum": ["balanced", "bass_boost", "bollywood_pop", "vocal_clear", "acoustic", "club"]
+        },
+        "musicEqBands": {
+          "type": "array",
+          "description": "5-band equalizer gain values (-12 to +12 dB)"
+        },
+        "musicBackgroundPlayback": {
+          "type": "boolean"
+        },
+        "phoneConfirmSensitive": {
+          "type": "boolean"
+        },
+        "phoneScreenAccessAuthorized": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "glowIntensity",
+        "ambientMotion",
+        "hapticFeedback",
+        "voiceLanguage",
+        "speakingSpeed",
+        "updatedAt"
+      ]
+    },
+    "ConversationEntry": {
+      "title": "ConversationEntry",
+      "description": "Persisted voice command and AI reply turn owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userText": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "replyText": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "language": {
+          "type": "string",
+          "enum": ["hi", "en"]
+        },
+        "actionLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "savedToMemory": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "userText", "replyText", "language", "timestamp", "createdAt"]
+    },
+    "DriveFilePin": {
+      "title": "DriveFilePin",
+      "description": "Pinned Google Drive file metadata saved by the user in Bhavesh AI.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "webViewLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "mimeType", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Explicitly saved Smart Memory item belonging to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["projects", "preferences", "tasks", "reminders", "notes"]
+        },
+        "reminderAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "reminderDueAtMs": {
+          "type": "number",
+          "description": "Epoch milliseconds when the reminder notification should fire"
+        },
+        "reminderNotified": {
+          "type": "boolean"
+        },
+        "memoryKind": {
+          "type": "string",
+          "enum": ["note", "conversation"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["voice", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "content", "category", "source", "createdAt", "updatedAt"]
+    },
+    "MusicTrackItem": {
+      "title": "MusicTrackItem",
+      "description": "Saved favorite or playlist track metadata from legal streaming APIs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["audius", "itunes"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "artist": { "type": "string", "maxLength": 160 },
+        "album": { "type": "string", "maxLength": 200 },
+        "artworkUrl": { "type": "string", "maxLength": 500 },
+        "streamUrl": { "type": "string", "maxLength": 600 },
+        "durationSeconds": { "type": "integer" },
+        "category": { "type": "string", "enum": ["hindi", "gujarati", "punjabi", "english"] },
+        "isPreview": { "type": "boolean" },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "provider", "title", "artist", "artworkUrl", "streamUrl", "durationSeconds", "category", "isPreview", "updatedAt"]
+    },
+    "MusicPlaylist": {
+      "title": "MusicPlaylist",
+      "description": "User-created music playlist metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only private user profile document."
+    },
+    "/users/{userId}/settings/{settingDocId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Synced Bhavesh AI assistant settings document."
+    },
+    "/users/{userId}/conversations/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/ConversationEntry"
+      },
+      "description": "User's private voice and Live Voice conversation history entries."
+    },
+    "/users/{userId}/driveFiles/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/DriveFilePin"
+      },
+      "description": "Pinned Google Drive files linked by the user inside Bhavesh AI."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": {
+        "$ref": "#/entities/MemoryItem"
+      },
+      "description": "Explicitly saved Smart Memory entries owned privately by the user."
+    },
+    "/users/{userId}/musicFavorites/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/MusicTrackItem"
+      },
+      "description": "Owner-only favorite music tracks."
+    },
+    "/users/{userId}/musicPlaylists/{playlistId}": {
+      "schema": {
+        "$ref": "#/entities/MusicPlaylist"
+      },
+      "description": "Owner-only user playlists."
+    },
+    "/users/{userId}/musicPlaylists/{playlistId}/tracks/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/MusicTrackItem"
+      },
+      "description": "Tracks saved inside a user playlist."
+    }
+  }
+}
